@@ -1,96 +1,88 @@
 # gusix
 
-gusix is a TypeScript utility that inspects dates and durations for epoch ms issues and returns a precise exit code.
+gusix is a Python utility that inspects locale identifiers for missing keys issues and returns a precise exit code.
 
-gusix - epoch ms for dates and durations, in TypeScript
+gusix - missing keys for locale identifiers, in Python
 
+## More docs
 
-## Documentation
-
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about epoch ms
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/gusix/releases) and [wiki](https://github.com/gomyx/gusix/wiki)
-
-## Running it
-
-```sh
-npx gusix sample.time
-```
-
-From code:
-
-```ts
-import { run } from "./index";
-
-process.exitCode = run(["--format ndjson", "sample.time"]);
-```
-
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
-
-## Motivation
-
-It is easy to assume this is solved. It is not: adding a month to January 31 has no single right answer, while time zone abbreviations like CST are ambiguous across regions.
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Getting it
 
 ```sh
-npm install github:gomyx/gusix
+pip install git+https://github.com/gomyx/gusix
 ```
 
-Single file, standard library only. Works on Node 20 or newer.
+Single file, standard library only. Works on Python 3.10 or newer.
 
-## What it catches
+## Running it
 
-- Epoch timestamps can be seconds, milliseconds or microseconds.
-- Leap seconds exist in UTC but most systems ignore them.
-- The IANA time zone database changes several times a year.
+```sh
+python -m gusix sample.locale
+```
+
+From code:
+
+```python
+from main import run
+
+code = run(["--write", "sample.locale"])
+raise SystemExit(code)
+```
+
+Exit codes: 0 clean, 1 findings, 2 unreadable input.
 
 ## Flags
 
 | Option | Effect |
 |---|---|
-| `--limit N` | inspect at most N timestamps |
-| `--fail-fast` | stop at the first finding |
-| `--silent` | suppress output; rely on the exit code |
-| `--write` | save a repaired copy as <input>.fixed |
+| `--format ndjson` | one JSON object per finding |
+| `--limit N` | inspect at most N locales |
 | `-` | read from stdin |
+| `--silent` | suppress output; rely on the exit code |
+| `--fail-fast` | stop at the first finding |
 
-## Known gaps
+## Motivation
 
-Only the common dialects are covered; exotic ones are reported as unknown.
+Background. Number formatting swaps comma and period between locales. On top of that, fallback chains decide what a user sees when a translation is missing.
+
+## What it catches
+
+- Plural rules vary: some languages have six plural forms.
+- BCP 47 tags use hyphens while POSIX locales use underscores.
+- Sorting order depends on locale, not on code point order.
 
 ## Questions
 
 **Why one file?**
 So it can be vendored into a repo and reviewed in a few minutes.
 
-**Will it modify my dates and durations?**
+**Will it modify my locale identifiers?**
 No. `--write` creates a separate file and leaves the original alone.
-
-**Does it work in pipelines?**
-That is the main use. Check the exit code, or parse the ndjson.
 
 
 ## Helping out
 
-Patches with a fixture are easy to merge.
+If it mis-reports something, attach the input; that is all I need.
 
-## Notes on dates and durations
+## Notes on locale identifiers
 
-Adding a month to January 31 has no single right answer. Time zone abbreviations like CST are ambiguous across regions. Epoch timestamps can be seconds, milliseconds or microseconds. Leap seconds exist in UTC but most systems ignore them. The IANA time zone database changes several times a year. ISO 8601 allows week dates and ordinal dates as well as calendar dates.
+Number formatting swaps comma and period between locales. Fallback chains decide what a user sees when a translation is missing. Plural rules vary: some languages have six plural forms. BCP 47 tags use hyphens while POSIX locales use underscores. Sorting order depends on locale, not on code point order. Script subtags like zh-Hant matter more than region for Chinese.
 
 ## Sample output
 
 ```
-gusix [pass] timestamp #1: adding a month to January 31 has no single right answer
-gusix [pass] timestamp #2: time zone abbreviations like CST are ambiguous across region
-gusix [note] timestamp #3: epoch timestamps can be seconds, milliseconds or microsecond
-gusix [note] timestamp #4: leap seconds exist in UTC but most systems ignore them
-gusix [pass] timestamp #5: the IANA time zone database changes several times a year
-gusix [note] timestamp #6: ISO 8601 allows week dates and ordinal dates as well as cale
+gusix [note] locale #1: number formatting swaps comma and period between locales
+gusix [pass] locale #2: fallback chains decide what a user sees when a translation i
+gusix [pass] locale #3: plural rules vary: some languages have six plural forms
+gusix [pass] locale #4: BCP 47 tags use hyphens while POSIX locales use underscores
+gusix [pass] locale #5: sorting order depends on locale, not on code point order
+gusix [note] locale #6: script subtags like zh-Hant matter more than region for Chin
+gusix [note] locale #7: number formatting swaps comma and period between locales
+gusix [note] locale #8: fallback chains decide what a user sees when a translation i
+gusix [pass] locale #9: plural rules vary: some languages have six plural forms
 ```
 
 ## Tests
@@ -99,8 +91,8 @@ Each rule has a fixture under tests/ and an expected report; the runner diffs th
 
 ## Choices made
 
-Findings go to stdout, diagnostics to stderr. Output is ordered and reproducible. Flags only, no config file.
+Output is ordered and reproducible. Ambiguity is reported, never guessed. Findings go to stdout, diagnostics to stderr.
 
 ## History
 
-- v0.1.0: initial tagged release.
+- main: work in progress.
